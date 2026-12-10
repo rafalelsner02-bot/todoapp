@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>To-Do</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 24px 12px; background: #f3f5f8; color: #1f2933;
+    font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+  }
+  main { max-width: 700px; margin: 0 auto; }
+  h1 { margin: 0 0 16px; font-size: 28px; color: #1f3a5f; }
+  h2 { margin: 24px 0 8px; font-size: 18px; color: #1f3a5f; }
+  h2 .count { font-weight: normal; color: #7b8794; }
+  form { display: flex; flex-wrap: wrap; gap: 8px; }
+  input[type="text"] {
+    flex: 1 1 200px; min-width: 0; padding: 12px; font: inherit;
+    border: 1px solid #c5ccd6; border-radius: 8px; background: #fff;
+  }
+  button, select { font: inherit; border-radius: 8px; cursor: pointer; }
+  button.primary { padding: 12px 18px; border: 0; background: #1f3a5f; color: #fff; }
+  button.primary:hover { background: #2b4f82; }
+  :focus-visible { outline: 3px solid #7aa7e0; outline-offset: 1px; }
+  select { padding: 8px; border: 1px solid #c5ccd6; background: #fff; }
+
+  ul { list-style: none; margin: 0; padding: 0; }
+  li {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 10px 12px; margin-bottom: 8px;
+    background: #fff; border: 1px solid #dde2ea; border-left-width: 6px; border-radius: 8px;
+  }
+  li[data-priority="high"] { border-left-color: #d64545; }
+  li[data-priority="mid"]  { border-left-color: #e0a100; }
+  li[data-priority="low"]  { border-left-color: #4a90d9; }
+  li.completed { background: #f8faf8; }
+  li.completed .text { text-decoration: line-through; color: #7b8794; }
+  li .main { flex: 1 1 200px; min-width: 0; }
+  li .text { overflow-wrap: anywhere; cursor: text; }
+  li .stamp { display: block; font-size: 12px; color: #2f7d4f; margin-top: 2px; }
+  li input.edit { width: 100%; padding: 6px 8px; }
+  li select { padding: 6px 8px; }
+  input[type="datetime-local"], input.comment {
+    padding: 6px 8px; font: inherit; border: 1px solid #c5ccd6; border-radius: 8px; background: #fff; min-width: 0;
+  }
+  input.comment { flex: 1 1 100%; font-size: 14px; }
+  button.comment-view {
+    flex: 1 1 100%; text-align: left; padding: 4px 8px; border: 0; border-radius: 6px;
+    background: #eef2f7; color: #364152; font-size: 14px; overflow-wrap: anywhere;
+  }
+  button.comment-view.empty-comment { background: transparent; color: #7b8794; font-size: 13px; padding: 0 8px; }
+  button.comment-view:hover { background: #e1e8f1; }
+  body.dark button.comment-view { background: #252c37; color: #d3dae4; }
+  body.dark button.comment-view.empty-comment { background: transparent; color: #8995a4; }
+  body.dark button.comment-view:hover { background: #2f3846; }
+  form input.comment { flex: 1 1 100%; font-size: 16px; padding: 12px; }
+  form label { display: flex; align-items: center; gap: 6px; font-size: 14px; color: #52606d; }
+  li .plan { display: flex; align-items: center; gap: 6px; font-size: 13px; color: #52606d; }
+  li.delayed { background: #fff5f5; border-color: #f0c4c4; }
+  li.delayed[data-priority="high"] { border-left-color: #d64545; }
+  .badge { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 10px; font-size: 12px; background: #d64545; color: #fff; }
+  .planned-done { font-size: 12px; color: #7b8794; display: block; }
+
+  .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; }
+  .toolbar input[type="search"] {
+    flex: 1 1 160px; min-width: 0; padding: 8px 12px; font: inherit;
+    border: 1px solid #c5ccd6; border-radius: 8px; background: #fff; color: inherit;
+  }
+  .toolbar label { display: flex; gap: 6px; align-items: center; font-size: 14px; color: #52606d; }
+  .toolbar button { padding: 6px 10px; border: 1px solid #c5ccd6; background: #fff; color: #1f3a5f; font-size: 14px; }
+  .toolbar button:disabled { cursor: default; opacity: .75; }
+  .delayed-count { color: #d64545; font-weight: 600; }
+  body.dark .toolbar input[type="search"], body.dark .toolbar button { background: #1e242d; color: #e4e8ee; border-color: #3a4452; }
+  body.dark .toolbar label { color: #a9b4c2; }
+  body.dark .delayed-count { color: #f08a8a; }
+
+  #mode-indicator {
+    position: fixed; top: 10px; right: 12px; padding: 3px 10px; border-radius: 12px;
+    font-size: 12px; background: #fff; color: #1f3a5f; border: 1px solid #dde2ea; user-select: none; cursor: pointer;
+  }
+
+  /* Dark mode (applied automatically by time of day) */
+  body.dark { background: #14181f; color: #e4e8ee; color-scheme: dark; }
+  body.dark h1, body.dark h2 { color: #9fc2f0; }
+  body.dark input[type="text"], body.dark input[type="datetime-local"], body.dark select {
+    background: #1e242d; color: #e4e8ee; border-color: #3a4452;
+  }
+  body.dark button.primary { background: #3f6fb0; }
+  body.dark button.primary:hover { background: #4f80c4; }
+  body.dark li { background: #1c222b; border-color: #313a47; }
+  body.dark li.completed { background: #181d24; }
+  body.dark li.completed .text { color: #7f8b99; }
+  body.dark li.delayed { background: #2b1c1f; border-color: #5a2f35; }
+  body.dark li .stamp { color: #6fc08e; }
+  body.dark form label, body.dark li .plan { color: #a9b4c2; }
+  body.dark .planned-done, body.dark .empty, body.dark .hint, body.dark h2 .count { color: #8995a4; }
+  body.dark button.del { color: #f08a8a; }
+  body.dark button.del:hover { background: #3a2226; }
+  body.dark #mode-indicator { background: #1e242d; color: #cfe0f7; border-color: #3a4452; }
+  button.del {
+    border: 0; background: transparent; color: #a33; font-size: 20px; line-height: 1; padding: 4px 8px;
+  }
+  button.del:hover { background: #fbeaea; }
+  details#history { margin-top: 24px; }
+  details#history summary { cursor: pointer; font-size: 18px; font-weight: 600; color: #1f3a5f; }
+  #history-list li { font-size: 14px; gap: 2px 10px; }
+  #history-list .h-meta { font-size: 12px; color: #7b8794; display: block; }
+  #history-list .h-state { font-size: 12px; padding: 1px 8px; border-radius: 10px; background: #e1e8f1; color: #364152; }
+  #history-list .h-state.deleted { background: #fbeaea; color: #a33; }
+  body.dark details#history summary { color: #9fc2f0; }
+  body.dark #history-list .h-meta { color: #8995a4; }
+  body.dark #history-list .h-state { background: #2f3846; color: #d3dae4; }
+  body.dark #history-list .h-state.deleted { background: #3a2226; color: #f08a8a; }
+  .empty { color: #7b8794; padding: 8px 0; }
+  .hint { margin-top: 16px; font-size: 13px; color: #7b8794; }
+</style>
+</head>
+<body>
+<button type="button" id="mode-indicator" aria-live="polite"></button>
+<main>
+  <h1>My Tasks</h1>
+
+  <form id="add-form">
+    <input type="text" id="new-task" placeholder="Add a task…" aria-label="New task" autocomplete="off" maxlength="300">
+    <select id="new-priority" aria-label="Priority of new task">
+      <option value="low">Low</option>
+      <option value="mid" selected>Mid</option>
+      <option value="high">High</option>
+    </select>
+    <label>Planned <input type="datetime-local" id="new-planned" aria-label="Planned date and time"></label>
+    <button class="primary" type="submit">Add</button>
+    <input type="text" class="comment" id="new-comment" placeholder="Comment (optional)…" aria-label="Comment" autocomplete="off" maxlength="500">
+  </form>
+
+  <div class="toolbar">
+    <input type="search" id="filter-text" placeholder="Search tasks and comments…" aria-label="Search tasks" autocomplete="off">
+    <select id="filter-priority" aria-label="Filter by priority">
+      <option value="all">All priorities</option>
+      <option value="high">High</option>
+      <option value="mid">Mid</option>
+      <option value="low">Low</option>
+    </select>
+    <label><input type="checkbox" id="filter-delayed"> Delayed only</label>
+    <button type="button" id="notify-btn"></button>
+  </div>
+
+  <h2>Active <span class="count" id="active-count"></span> <span class="delayed-count" id="delayed-count"></span></h2>
+  <ul id="active-list"></ul>
+
+  <h2>Completed <span class="count" id="done-count"></span></h2>
+  <ul id="done-list"></ul>
+
+  <h2>Archived <span class="count" id="archived-count"></span></h2>
+  <ul id="archived-list"></ul>
+
+  <details id="history">
+    <summary>History <span class="count" id="history-count"></span></summary>
+    <p class="hint" style="margin-top:8px">A permanent record of every task ever added, including ones you later delete.</p>
+    <ul id="history-list"></ul>
+  </details>
+
+  <p class="hint">Double-click a task to edit it. Setting a completed or archived task back to "To do" or "In progress" moves it to Active. Completed tasks move to Archived 1 day after completion. Notifications only fire while this page is open.</p>
+</main>
+
+<script>
+(function () {
+  var KEY = "todo.tasks.v1";
+  var STATUSES = [
+    { value: "todo",  label: "To do" },
+    { value: "doing", label: "In progress" },
+    { value: "done",  label: "Done" }
+  ];
+  var PRIORITIES = [
+    { value: "low",  label: "Low" },
+    { value: "mid",  label: "Mid" },
+    { value: "high", label: "High" }
+  ];
+  var RANK = { high: 0, mid: 1, low: 2 };
+  var validStatus = STATUSES.map(function (s) { return s.value; });
+  var validPriority = PRIORITIES.map(function (p) { return p.value; });
+
+  var HKEY = "todo.history.v1";
+  var tasks = load();
+  var history = loadHistory();
+  backfillHistory();
+  var editingId = null;
+  var editingCommentId = null;
+  var filter = { q: "", prio: "all", delayed: false };
+
+  var activeEl = document.getElementById("active-list");
+  var doneEl = document.getElementById("done-list");
+  var archivedEl = document.getElementById("archived-list");
+  var form = document.getElementById("add-form");
+  var input = document.getElementById("new-task");
+  var prioInput = document.getElementById("new-priority");
+  var plannedInput = document.getElementById("new-planned");
+  var commentInput = document.getElementById("new-comment");
+
+  // Delayed is derived, not stored: planned time has passed and the task is not done.
+  function isDelayed(t) { return t.status !== "done" && typeof t.plannedAt === "number" && t.plannedAt < Date.now(); }
+  // Archived is derived: done for at least a day (24h).
+  function isArchived(t) { return t.status === "done" && typeof t.completedAt === "number" && Date.now() - t.completedAt >= 24 * 60 * 60 * 1000; }
+  // Records which notifications are already "spent" for the current planned time, so none fire retroactively.
+  function resetNotify(t) {
+    var now = Date.now();
+    t.notifiedSoon = typeof t.plannedAt === "number" && t.plannedAt - 15 * 60 * 1000 <= now; // 15 min before due
+    t.notifiedLate = typeof t.plannedAt === "number" && t.plannedAt <= now;
+  }
+  function filtersActive() { return !!filter.q || filter.prio !== "all" || filter.delayed; }
+  function matches(t) {
+    if (filter.prio !== "all" && t.priority !== filter.prio) return false;
+    if (filter.delayed && !isDelayed(t)) return false;
+    if (filter.q && (t.text + " " + (t.comment || "")).toLowerCase().indexOf(filter.q.toLowerCase()) === -1) return false;
+    return true;
+  }
+  function planCmp(a, b) {
+    var pa = typeof a.plannedAt === "number" ? a.plannedAt : Infinity;
+    var pb = typeof b.plannedAt === "number" ? b.plannedAt : Infinity;
+    return pa === pb ? 0 : (pa < pb ? -1 : 1);
+  }
+  function toLocalInput(ms) {
+    var d = new Date(ms - new Date(ms).getTimezoneOffset() * 60000);
+    return d.toISOString().slice(0, 16);
+  }
+  function parseLocalInput(v) {
+    if (!v) return null;
+    var ms = new Date(v).getTime();
+    return isNaN(ms) ? null : ms;
+  }
+
+  function load() {
+    try {
+      var data = JSON.parse(localStorage.getItem(KEY));
+      if (!Array.isArray(data)) return [];
+      return data.filter(function (t) {
+        return t && typeof t.id === "string" && typeof t.text === "string" && validStatus.indexOf(t.status) !== -1;
+      }).map(function (t) {
+        if (validPriority.indexOf(t.priority) === -1) t.priority = "mid";
+        if (typeof t.plannedAt !== "number" || isNaN(t.plannedAt)) t.plannedAt = null;
+        if (typeof t.comment !== "string") t.comment = "";
+        if (typeof t.notifiedSoon !== "boolean" || typeof t.notifiedLate !== "boolean") resetNotify(t);
+        if (t.status !== "done") t.completedAt = null;
+        else if (typeof t.completedAt !== "number") t.completedAt = null;
+        return t;
+      });
+    } catch (e) { return []; }
+  }
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(tasks)); } catch (e) { /* storage full/blocked */ }
+  }
+  // History: append-only record of every task ever added (survives deletion).
+  // Entry: { id, text, priority, plannedAt, comment, createdAt, deletedAt }
+  function loadHistory() {
+    try {
+      var data = JSON.parse(localStorage.getItem(HKEY));
+      if (!Array.isArray(data)) return [];
+      return data.filter(function (h) { return h && typeof h.id === "string" && typeof h.text === "string" && typeof h.createdAt === "number"; });
+    } catch (e) { return []; }
+  }
+  function saveHistory() {
+    try { localStorage.setItem(HKEY, JSON.stringify(history)); } catch (e) { /* storage full/blocked */ }
+  }
+  function historyEntry(id) {
+    for (var i = 0; i < history.length; i++) if (history[i].id === id) return history[i];
+    return null;
+  }
+  function recordAdded(t, createdAt) {
+    history.push({ id: t.id, text: t.text, priority: t.priority, plannedAt: t.plannedAt, comment: t.comment || "",
+      createdAt: createdAt, deletedAt: null });
+  }
+  // Tasks added before history existed: recover the creation time from the id prefix.
+  function backfillHistory() {
+    var added = false;
+    tasks.forEach(function (t) {
+      if (historyEntry(t.id)) return;
+      var ts = parseInt(t.id.slice(0, 8), 36);
+      recordAdded(t, isNaN(ts) ? Date.now() : ts); added = true;
+    });
+    if (added) saveHistory();
+  }
+  function newId() {
+    return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  }
+  function find(id) {
+    for (var i = 0; i < tasks.length; i++) if (tasks[i].id === id) return tasks[i];
+    return null;
+  }
+  function fmt(ms) {
+    return new Date(ms).toLocaleString([], { year: "numeric", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+  }
+
+  function addTask(text, priority, plannedAt, comment) {
+    text = text.trim();
+    if (!text) return;
+    var t = { id: newId(), text: text, status: "todo", priority: priority, completedAt: null,
+      plannedAt: plannedAt, comment: (comment || "").trim() };
+    resetNotify(t);
+    tasks.unshift(t);
+    recordAdded(t, Date.now()); saveHistory();
+    save(); render();
+  }
+  function setPlanned(id, ms) {
+    var t = find(id); if (!t) return;
+    t.plannedAt = ms; resetNotify(t); save(); render();
+  }
+  function setComment(id, text) {
+    var t = find(id); if (!t) return;
+    t.comment = text.trim(); editingCommentId = null; save(); render();
+  }
+  function setStatus(id, status) {
+    var t = find(id); if (!t) return;
+    if (status === "done" && t.status !== "done") t.completedAt = Date.now();
+    if (status !== "done") t.completedAt = null;
+    t.status = status; save(); render();
+  }
+  function setPriority(id, priority) {
+    var t = find(id); if (!t) return;
+    t.priority = priority; save(); render();
+  }
+  function setText(id, text) {
+    var t = find(id); if (!t) return;
+    text = text.trim();
+    if (text) t.text = text;
+    editingId = null; save(); render();
+  }
+  function remove(id) {
+    var h = historyEntry(id);
+    if (h && !h.deletedAt) { h.deletedAt = Date.now(); saveHistory(); }
+    tasks = tasks.filter(function (t) { return t.id !== id; });
+    save(); render();
+  }
+
+  function makeSelect(options, value, label, onChange) {
+    var sel = document.createElement("select");
+    sel.setAttribute("aria-label", label);
+    options.forEach(function (o) {
+      var op = document.createElement("option");
+      op.value = o.value; op.textContent = o.label;
+      if (o.value === value) op.selected = true;
+      sel.appendChild(op);
+    });
+    sel.addEventListener("change", function () { onChange(sel.value); });
+    return sel;
+  }
+
+  function renderRow(t) {
+    var li = document.createElement("li");
+    li.dataset.priority = t.priority;
+    if (t.status === "done") li.className = "completed";
+    else if (isDelayed(t)) li.className = "delayed";
+
+    var main = document.createElement("div");
+    main.className = "main";
+    if (editingId === t.id) {
+      var ed = document.createElement("input");
+      ed.type = "text"; ed.className = "edit"; ed.value = t.text; ed.maxLength = 300;
+      ed.setAttribute("aria-label", "Edit task");
+      var finished = false;
+      ed.addEventListener("keydown", function (e) {
+        if (e.key === "Enter") { finished = true; setText(t.id, ed.value); }
+        else if (e.key === "Escape") { finished = true; editingId = null; render(); }
+      });
+      ed.addEventListener("blur", function () { if (!finished) setText(t.id, ed.value); });
+      main.appendChild(ed);
+      setTimeout(function () { ed.focus(); ed.select(); }, 0);
+    } else {
+      var span = document.createElement("span");
+      span.className = "text";
+      span.textContent = t.text;
+      span.addEventListener("dblclick", function () { editingId = t.id; render(); });
+      main.appendChild(span);
+      if (isDelayed(t)) {
+        var bd = document.createElement("span");
+        bd.className = "badge"; bd.textContent = "Delayed";
+        span.appendChild(bd);
+      }
+      if (t.status === "done" && t.plannedAt) {
+        var pd = document.createElement("span");
+        pd.className = "planned-done"; pd.textContent = "Planned " + fmt(t.plannedAt);
+        main.appendChild(pd);
+      }
+      if (t.status === "done" && t.completedAt) {
+        var st = document.createElement("span");
+        st.className = "stamp";
+        st.textContent = "Completed " + fmt(t.completedAt);
+        main.appendChild(st);
+      }
+    }
+    li.appendChild(main);
+
+    li.appendChild(makeSelect(PRIORITIES, t.priority, "Priority of " + t.text, function (v) { setPriority(t.id, v); }));
+    li.appendChild(makeSelect(STATUSES, t.status, "Status of " + t.text, function (v) { setStatus(t.id, v); }));
+
+    if (t.status !== "done") {
+      var dt = document.createElement("input");
+      dt.type = "datetime-local";
+      dt.value = t.plannedAt ? toLocalInput(t.plannedAt) : "";
+      dt.title = "Planned date and time";
+      dt.setAttribute("aria-label", "Planned date and time of " + t.text);
+      dt.addEventListener("change", function () { setPlanned(t.id, parseLocalInput(dt.value)); });
+      li.appendChild(dt);
+    }
+
+    var del = document.createElement("button");
+    del.type = "button"; del.className = "del"; del.textContent = "×";
+    del.setAttribute("aria-label", "Delete task: " + t.text);
+    del.addEventListener("click", function () { remove(t.id); });
+    li.appendChild(del);
+
+    if (editingCommentId === t.id) {
+      var cm = document.createElement("input");
+      cm.type = "text"; cm.className = "comment"; cm.value = t.comment || ""; cm.maxLength = 500;
+      cm.placeholder = "Add a comment…";
+      cm.setAttribute("aria-label", "Comment on " + t.text);
+      var cDone = false;
+      cm.addEventListener("keydown", function (e) {
+        if (e.key === "Enter") { cDone = true; setComment(t.id, cm.value); }
+        else if (e.key === "Escape") { cDone = true; editingCommentId = null; render(); }
+      });
+      cm.addEventListener("blur", function () { if (!cDone) setComment(t.id, cm.value); });
+      li.appendChild(cm);
+      setTimeout(function () { cm.focus(); }, 0);
+    } else {
+      var cv = document.createElement("button");
+      cv.type = "button";
+      cv.className = "comment-view" + (t.comment ? "" : " empty-comment");
+      cv.textContent = t.comment ? "💬 " + t.comment : "+ Add comment";
+      cv.title = "Click to edit comment";
+      cv.addEventListener("click", function () { editingCommentId = t.id; render(); });
+      li.appendChild(cv);
+    }
+    return li;
+  }
+
+  function fill(ul, list, emptyText) {
+    ul.textContent = "";
+    if (!list.length) {
+      var p = document.createElement("li");
+      p.className = "empty"; p.style.display = "block"; p.style.border = "0"; p.style.background = "transparent";
+      p.textContent = emptyText;
+      ul.appendChild(p);
+      return;
+    }
+    list.forEach(function (t) { ul.appendChild(renderRow(t)); });
+  }
+
+  function stateLabel(h) {
+    if (h.deletedAt) return { text: "Deleted " + fmt(h.deletedAt), cls: "deleted" };
+    var t = find(h.id);
+    if (!t) return { text: "Deleted", cls: "deleted" };
+    if (isArchived(t)) return { text: "Archived", cls: "" };
+    if (t.status === "done") return { text: "Completed", cls: "" };
+    if (isDelayed(t)) return { text: "Delayed", cls: "" };
+    return { text: t.status === "doing" ? "In progress" : "To do", cls: "" };
+  }
+  function renderHistory() {
+    var ul = document.getElementById("history-list");
+    document.getElementById("history-count").textContent = "(" + history.length + ")";
+    ul.textContent = "";
+    if (!history.length) {
+      var e = document.createElement("li");
+      e.className = "empty"; e.style.display = "block"; e.style.border = "0"; e.style.background = "transparent";
+      e.textContent = "No tasks recorded yet.";
+      ul.appendChild(e); return;
+    }
+    history.slice().sort(function (a, b) { return b.createdAt - a.createdAt; }).forEach(function (h) {
+      var li = document.createElement("li");
+      li.dataset.priority = h.priority;
+      var main = document.createElement("div"); main.className = "main";
+      var tx = document.createElement("span"); tx.className = "text"; tx.textContent = h.text;
+      main.appendChild(tx);
+      var meta = document.createElement("span"); meta.className = "h-meta";
+      meta.textContent = "Added " + fmt(h.createdAt) + (h.plannedAt ? " · planned " + fmt(h.plannedAt) : "") +
+        (h.comment ? " · 💬 " + h.comment : "");
+      main.appendChild(meta);
+      li.appendChild(main);
+      var s = stateLabel(h);
+      var st = document.createElement("span"); st.className = "h-state" + (s.cls ? " " + s.cls : ""); st.textContent = s.text;
+      li.appendChild(st);
+      ul.appendChild(li);
+    });
+  }
+
+  function render() {
+    renderHistory();
+    var shown = tasks.filter(matches);
+    var active = shown.filter(function (t) { return t.status !== "done"; });
+    // stable sort: priority, then planned time (earliest/delayed first, undated last), then array order (newest first)
+    active = active.map(function (t, i) { return { t: t, i: i }; })
+      .sort(function (a, b) { return RANK[a.t.priority] - RANK[b.t.priority] || planCmp(a.t, b.t) || a.i - b.i; })
+      .map(function (x) { return x.t; });
+    var byDone = function (a, b) { return (b.completedAt || 0) - (a.completedAt || 0); };
+    var done = shown.filter(function (t) { return t.status === "done" && !isArchived(t); }).sort(byDone);
+    var archived = shown.filter(isArchived).sort(byDone);
+
+    var delayedN = tasks.filter(isDelayed).length;
+    document.getElementById("active-count").textContent = "(" + active.length + ")";
+    document.getElementById("delayed-count").textContent = delayedN ? "· " + delayedN + " delayed" : "";
+    document.getElementById("done-count").textContent = "(" + done.length + ")";
+    document.getElementById("archived-count").textContent = "(" + archived.length + ")";
+    var none = "No matching tasks.";
+    fill(activeEl, active, filtersActive() ? none : (tasks.length ? "Nothing active. Nice work." : "No tasks yet. Add your first one above."));
+    fill(doneEl, done, filtersActive() ? none : "Nothing completed yet.");
+    fill(archivedEl, archived, filtersActive() ? none : "Nothing archived yet. Completed tasks move here after 1 day.");
+  }
+
+  form.addEventListener("submit", function (e) {
+    e.preventDefault();
+    addTask(input.value, prioInput.value, parseLocalInput(plannedInput.value), commentInput.value);
+    input.value = ""; plannedInput.value = ""; commentInput.value = "";
+    input.focus();
+  });
+
+  // Light from 07:00 to 18:59 local time, dark otherwise.
+  // Clicking the indicator flips the mode until the next scheduled switch, then auto resumes.
+  var manual = null; // { dark: bool, autoWas: bool }
+  var modeEl = document.getElementById("mode-indicator");
+  function autoDark() { var h = new Date().getHours(); return h < 7 || h >= 19; }
+  function applyMode() {
+    var auto = autoDark();
+    if (manual && manual.autoWas !== auto) manual = null;
+    var dark = manual ? manual.dark : auto;
+    document.body.classList.toggle("dark", dark);
+    modeEl.textContent = (dark ? "🌙 Dark" : "☀️ Light") + (manual ? " · manual" : "");
+    modeEl.title = "Click to switch to " + (dark ? "light" : "dark") + " mode";
+  }
+  modeEl.addEventListener("click", function () {
+    var auto = autoDark();
+    var dark = document.body.classList.contains("dark");
+    // flipping back to what the clock says returns to auto
+    manual = (!dark === auto) ? null : { dark: !dark, autoWas: auto };
+    applyMode();
+  });
+  applyMode();
+  setInterval(applyMode, 60000);
+
+  // Filters
+  document.getElementById("filter-text").addEventListener("input", function (e) { filter.q = e.target.value.trim(); render(); });
+  document.getElementById("filter-priority").addEventListener("change", function (e) { filter.prio = e.target.value; render(); });
+  document.getElementById("filter-delayed").addEventListener("change", function (e) { filter.delayed = e.target.checked; render(); });
+
+  // Notifications (only while the page is open)
+  var notifyBtn = document.getElementById("notify-btn");
+  var canNotify = "Notification" in window;
+  function updateNotifyBtn() {
+    if (!canNotify) { notifyBtn.hidden = true; return; }
+    var p = Notification.permission;
+    notifyBtn.disabled = p !== "default";
+    notifyBtn.textContent = p === "granted" ? "🔔 Notifications on" : p === "denied" ? "🔕 Notifications blocked" : "🔔 Enable notifications";
+    notifyBtn.title = p === "denied" ? "Allow notifications for this page in your browser's site settings" : "";
+  }
+  notifyBtn.addEventListener("click", function () {
+    Notification.requestPermission().then(function () { updateNotifyBtn(); checkNotifications(); });
+  });
+  function notify(title, body, tag) {
+    try { new Notification(title, { body: body, tag: tag }); } catch (e) { /* unsupported context */ }
+  }
+  function checkNotifications() {
+    if (!canNotify || Notification.permission !== "granted") return;
+    var now = Date.now(), due = [], changed = false;
+    tasks.forEach(function (t) {
+      if (t.status === "done" || typeof t.plannedAt !== "number") return;
+      if (!t.notifiedLate && t.plannedAt <= now) {
+        t.notifiedLate = t.notifiedSoon = true; changed = true;
+        due.push({ title: "Task delayed", body: t.text + " (was planned " + fmt(t.plannedAt) + ")", tag: t.id });
+      } else if (!t.notifiedSoon && t.plannedAt - 15 * 60 * 1000 <= now) {
+        t.notifiedSoon = true; changed = true;
+        due.push({ title: "Task due soon", body: t.text + " (planned " + fmt(t.plannedAt) + ")", tag: t.id });
+      }
+    });
+    if (!changed) return;
+    save();
+    if (due.length > 3) notify("Tasks need attention", due.length + " tasks are due soon or delayed.", "summary");
+    else due.forEach(function (d) { notify(d.title, d.body, d.tag); });
+  }
+  updateNotifyBtn();
+
+  render();
+  checkNotifications();
+  // Every 15s: notify, and re-render if a task became delayed or moved to Archived (unless the user is typing).
+  var lastKey = tasks.filter(isDelayed).length + "/" + tasks.filter(isArchived).length;
+  setInterval(function () {
+    checkNotifications();
+    var key = tasks.filter(isDelayed).length + "/" + tasks.filter(isArchived).length;
+    var tag = document.activeElement && document.activeElement.tagName;
+    if (key !== lastKey && tag !== "INPUT") { lastKey = key; render(); }
+  }, 15000);
+})();
+</script>
+</body>
+</html>
