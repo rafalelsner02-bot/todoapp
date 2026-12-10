@@ -5,131 +5,230 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>To-Do</title>
 <style>
+  /* ---------- Design tokens ---------- */
+  :root {
+    --fs: 16px;
+    --bg: #f4f6fb; --surface: #ffffff; --surface-2: #eef1f8; --border: #dfe3ee;
+    --text: #1a2033; --muted: #586078;
+    --accent: #4f46e5; --accent-hover: #4338ca; --accent-soft: #e8e7fd; --on-accent: #ffffff;
+    --danger: #c0343f; --danger-soft: #fdeceb; --ok: #17803d;
+    --high: #dc3545; --mid: #e59a0b; --low: #3b82f6;
+    --shadow: 0 1px 2px rgba(20,30,60,.06), 0 2px 8px rgba(20,30,60,.05);
+  }
+  body.dark {
+    color-scheme: dark;
+    --bg: #0f1320; --surface: #171c2d; --surface-2: #212843; --border: #2c3454;
+    --text: #e9ecf7; --muted: #a3abc4;
+    --accent: #8b8cf8; --accent-hover: #a0a1fa; --accent-soft: #2a2d57; --on-accent: #10122a;
+    --danger: #ff7b84; --danger-soft: #3a1f28; --ok: #5fd08a;
+    --high: #ff6b76; --mid: #f2b441; --low: #6aa6ff;
+    --shadow: none;
+  }
+  body[data-accent="teal"]   { --accent: #0f766e; --accent-hover: #115e59; --accent-soft: #d5f3ef; }
+  body[data-accent="rose"]   { --accent: #be185d; --accent-hover: #9d174d; --accent-soft: #fde4ef; }
+  body[data-accent="orange"] { --accent: #c2410c; --accent-hover: #9a3412; --accent-soft: #ffe8d9; }
+  body[data-accent="green"]  { --accent: #15803d; --accent-hover: #166534; --accent-soft: #dcf5e4; }
+  body.dark[data-accent="teal"]   { --accent: #4fd1c0; --accent-hover: #7ee0d3; --accent-soft: #17383a; --on-accent: #06201d; }
+  body.dark[data-accent="rose"]   { --accent: #f472b6; --accent-hover: #f79ac9; --accent-soft: #3d1c30; --on-accent: #2a0818; }
+  body.dark[data-accent="orange"] { --accent: #fb923c; --accent-hover: #fdab68; --accent-soft: #3b2412; --on-accent: #2a1204; }
+  body.dark[data-accent="green"]  { --accent: #4ade80; --accent-hover: #7ae9a1; --accent-soft: #15381f; --on-accent: #06210f; }
+
+  /* ---------- Base ---------- */
   * { box-sizing: border-box; }
   body {
-    margin: 0; padding: 24px 12px; background: #f3f5f8; color: #1f2933;
-    font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+    margin: 0; padding: 20px 12px 80px; background: var(--bg); color: var(--text);
+    font: var(--fs)/1.45 system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
   }
-  main { max-width: 700px; margin: 0 auto; }
-  h1 { margin: 0 0 16px; font-size: 28px; color: #1f3a5f; }
-  h2 { margin: 24px 0 8px; font-size: 18px; color: #1f3a5f; }
-  h2 .count { font-weight: normal; color: #7b8794; }
-  form { display: flex; flex-wrap: wrap; gap: 8px; }
-  input[type="text"] {
-    flex: 1 1 200px; min-width: 0; padding: 12px; font: inherit;
-    border: 1px solid #c5ccd6; border-radius: 8px; background: #fff;
+  main { max-width: 760px; margin: 0 auto; }
+  h1 { margin: 0; font-size: 1.75em; }
+  h2 { margin: 1.6em 0 .5em; font-size: 1.1em; letter-spacing: .01em; }
+  h2 .count { font-weight: normal; color: var(--muted); }
+  button, select, input { font: inherit; color: inherit; }
+  button, select { border-radius: 10px; cursor: pointer; }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  input[type="text"], input[type="search"], input[type="datetime-local"], select {
+    padding: .45em .65em; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); min-width: 0;
   }
-  button, select { font: inherit; border-radius: 8px; cursor: pointer; }
-  button.primary { padding: 12px 18px; border: 0; background: #1f3a5f; color: #fff; }
-  button.primary:hover { background: #2b4f82; }
-  :focus-visible { outline: 3px solid #7aa7e0; outline-offset: 1px; }
-  select { padding: 8px; border: 1px solid #c5ccd6; background: #fff; }
+  input[type="checkbox"] { accent-color: var(--accent); width: 1.15em; height: 1.15em; cursor: pointer; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; box-shadow: var(--shadow); }
+  .muted, .hint { color: var(--muted); }
+  .hint { margin-top: 1.2em; font-size: .85em; }
 
-  ul { list-style: none; margin: 0; padding: 0; }
-  li {
-    display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 10px 12px; margin-bottom: 8px;
-    background: #fff; border: 1px solid #dde2ea; border-left-width: 6px; border-radius: 8px;
+  /* ---------- Top bar ---------- */
+  .topbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+  .topbar .actions { display: flex; gap: 8px; align-items: center; }
+  .pill {
+    padding: .25em .8em; border-radius: 999px; font-size: .8em; border: 1px solid var(--border);
+    background: var(--surface); color: var(--text); user-select: none;
   }
-  li[data-priority="high"] { border-left-color: #d64545; }
-  li[data-priority="mid"]  { border-left-color: #e0a100; }
-  li[data-priority="low"]  { border-left-color: #4a90d9; }
-  li.completed { background: #f8faf8; }
-  li.completed .text { text-decoration: line-through; color: #7b8794; }
+  .pill:hover { background: var(--surface-2); }
+  .pill[aria-expanded="true"] { background: var(--accent-soft); border-color: var(--accent); }
+
+  /* ---------- Settings panel ---------- */
+  #settings { padding: 14px 16px; margin-bottom: 14px; }
+  #settings[hidden] { display: none; }
+  .set-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px 18px; }
+  .set-field { display: flex; flex-direction: column; gap: 4px; font-size: .9em; color: var(--muted); }
+  .set-field select { color: var(--text); }
+  .set-field.inline { flex-direction: row; align-items: center; flex-wrap: wrap; }
+  .swatches { display: flex; gap: 8px; padding-top: 2px; }
+  .swatch { width: 28px; height: 28px; border-radius: 50%; border: 3px solid var(--surface); box-shadow: 0 0 0 1px var(--border); padding: 0; }
+  .swatch[aria-checked="true"] { box-shadow: 0 0 0 3px var(--text); }
+  .ghost { margin-top: 14px; padding: .4em .9em; border: 1px solid var(--border); background: transparent; }
+  .ghost:hover { background: var(--surface-2); }
+
+  /* ---------- Add form ---------- */
+  #add-form { padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+  #add-form .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  #add-form .row.opts { font-size: .9em; color: var(--muted); }
+  #add-form .row.opts label { display: flex; align-items: center; gap: 6px; }
+  #add-form .row.opts select, #add-form .row.opts input { color: var(--text); font-size: 1rem; }
+  #new-task { flex: 1 1 220px; padding: .65em .8em; }
+  #new-comment { flex: 1 1 180px; }
+  button.primary { padding: .65em 1.3em; border: 0; background: var(--accent); color: var(--on-accent); font-weight: 600; }
+  button.primary:hover { background: var(--accent-hover); }
+
+  /* ---------- Toolbar ---------- */
+  .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; }
+  .toolbar input[type="search"] { flex: 1 1 160px; }
+  .toolbar label { display: flex; gap: 6px; align-items: center; font-size: .9em; color: var(--muted); }
+  .toolbar button { padding: .4em .8em; border: 1px solid var(--border); background: var(--surface); font-size: .9em; }
+  .toolbar button:hover:not(:disabled) { background: var(--surface-2); }
+  .toolbar button:disabled { cursor: default; opacity: .8; }
+  .delayed-count { color: var(--danger); font-weight: 600; font-size: .9em; }
+
+  /* ---------- Task rows ---------- */
+  ul { list-style: none; margin: 0; padding: 0; }
+  li.task {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 12px; margin-bottom: 8px;
+    background: var(--surface); border: 1px solid var(--border); border-left: 6px solid var(--mid);
+    border-radius: 12px; box-shadow: var(--shadow);
+  }
+  li.task[data-priority="high"] { border-left-color: var(--high); }
+  li.task[data-priority="mid"]  { border-left-color: var(--mid); }
+  li.task[data-priority="low"]  { border-left-color: var(--low); }
+  li.task.completed { background: var(--surface-2); box-shadow: none; }
+  li.task.completed .text { text-decoration: line-through; color: var(--muted); }
+  li.task.delayed { background: var(--danger-soft); border-color: var(--danger); border-left-color: var(--danger); }
   li .main { flex: 1 1 200px; min-width: 0; }
   li .text { overflow-wrap: anywhere; cursor: text; }
-  li .stamp { display: block; font-size: 12px; color: #2f7d4f; margin-top: 2px; }
-  li input.edit { width: 100%; padding: 6px 8px; }
-  li select { padding: 6px 8px; }
-  input[type="datetime-local"], input.comment {
-    padding: 6px 8px; font: inherit; border: 1px solid #c5ccd6; border-radius: 8px; background: #fff; min-width: 0;
-  }
-  input.comment { flex: 1 1 100%; font-size: 14px; }
+  li .stamp { display: block; font-size: .8em; color: var(--ok); margin-top: 2px; }
+  li .planned-done { display: block; font-size: .8em; color: var(--muted); }
+  li input.edit { width: 100%; padding: .35em .55em; }
+  li .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  li .controls select, li .controls input[type="datetime-local"] { padding: .3em .5em; font-size: .9em; }
+  .badge { display: inline-block; margin-left: 8px; padding: 1px 9px; border-radius: 999px; font-size: .75em; font-weight: 600; background: var(--danger); color: #fff; }
+  body.dark .badge { color: #2a0a0e; }
+  button.icon { border: 0; background: transparent; color: var(--muted); font-size: 1.05em; line-height: 1; padding: .35em .5em; }
+  button.icon:hover { background: var(--surface-2); color: var(--text); }
+  button.icon.del:hover { background: var(--danger-soft); color: var(--danger); }
   button.comment-view {
-    flex: 1 1 100%; text-align: left; padding: 4px 8px; border: 0; border-radius: 6px;
-    background: #eef2f7; color: #364152; font-size: 14px; overflow-wrap: anywhere;
+    flex: 1 1 100%; text-align: left; padding: .3em .6em; border: 0; border-radius: 8px;
+    background: var(--surface-2); color: var(--text); font-size: .9em; overflow-wrap: anywhere;
   }
-  button.comment-view.empty-comment { background: transparent; color: #7b8794; font-size: 13px; padding: 0 8px; }
-  button.comment-view:hover { background: #e1e8f1; }
-  body.dark button.comment-view { background: #252c37; color: #d3dae4; }
-  body.dark button.comment-view.empty-comment { background: transparent; color: #8995a4; }
-  body.dark button.comment-view:hover { background: #2f3846; }
-  form input.comment { flex: 1 1 100%; font-size: 16px; padding: 12px; }
-  form label { display: flex; align-items: center; gap: 6px; font-size: 14px; color: #52606d; }
-  li .plan { display: flex; align-items: center; gap: 6px; font-size: 13px; color: #52606d; }
-  li.delayed { background: #fff5f5; border-color: #f0c4c4; }
-  li.delayed[data-priority="high"] { border-left-color: #d64545; }
-  .badge { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 10px; font-size: 12px; background: #d64545; color: #fff; }
-  .planned-done { font-size: 12px; color: #7b8794; display: block; }
+  button.comment-view:hover { background: var(--accent-soft); }
+  button.comment-view.empty-comment { background: transparent; color: var(--muted); font-size: .82em; padding: 0 .6em; }
+  input.comment { flex: 1 1 100%; font-size: .9em; }
+  .empty { color: var(--muted); padding: 8px 2px; }
 
-  .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; }
-  .toolbar input[type="search"] {
-    flex: 1 1 160px; min-width: 0; padding: 8px 12px; font: inherit;
-    border: 1px solid #c5ccd6; border-radius: 8px; background: #fff; color: inherit;
-  }
-  .toolbar label { display: flex; gap: 6px; align-items: center; font-size: 14px; color: #52606d; }
-  .toolbar button { padding: 6px 10px; border: 1px solid #c5ccd6; background: #fff; color: #1f3a5f; font-size: 14px; }
-  .toolbar button:disabled { cursor: default; opacity: .75; }
-  .delayed-count { color: #d64545; font-weight: 600; }
-  body.dark .toolbar input[type="search"], body.dark .toolbar button { background: #1e242d; color: #e4e8ee; border-color: #3a4452; }
-  body.dark .toolbar label { color: #a9b4c2; }
-  body.dark .delayed-count { color: #f08a8a; }
+  body.compact li.task { padding: 6px 10px; margin-bottom: 5px; gap: 4px 10px; }
+  body.compact button.comment-view.empty-comment { display: none; }
 
-  #mode-indicator {
-    position: fixed; top: 10px; right: 12px; padding: 3px 10px; border-radius: 12px;
-    font-size: 12px; background: #fff; color: #1f3a5f; border: 1px solid #dde2ea; user-select: none; cursor: pointer;
-  }
+  /* ---------- History ---------- */
+  details#history { margin-top: 1.6em; }
+  details#history summary { cursor: pointer; font-size: 1.1em; font-weight: 600; }
+  #history-list li.task { font-size: .9em; gap: 2px 10px; box-shadow: none; }
+  #history-list .h-meta { font-size: .8em; color: var(--muted); display: block; }
+  #history-list .h-state { font-size: .78em; padding: 1px 9px; border-radius: 999px; background: var(--surface-2); }
+  #history-list .h-state.deleted { background: var(--danger-soft); color: var(--danger); }
 
-  /* Dark mode (applied automatically by time of day) */
-  body.dark { background: #14181f; color: #e4e8ee; color-scheme: dark; }
-  body.dark h1, body.dark h2 { color: #9fc2f0; }
-  body.dark input[type="text"], body.dark input[type="datetime-local"], body.dark select {
-    background: #1e242d; color: #e4e8ee; border-color: #3a4452;
+  /* ---------- Toast ---------- */
+  #toast {
+    position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 10;
+    display: flex; gap: 12px; align-items: center; padding: .6em 1em; border-radius: 12px;
+    background: var(--text); color: var(--bg); box-shadow: 0 4px 18px rgba(0,0,0,.25);
   }
-  body.dark button.primary { background: #3f6fb0; }
-  body.dark button.primary:hover { background: #4f80c4; }
-  body.dark li { background: #1c222b; border-color: #313a47; }
-  body.dark li.completed { background: #181d24; }
-  body.dark li.completed .text { color: #7f8b99; }
-  body.dark li.delayed { background: #2b1c1f; border-color: #5a2f35; }
-  body.dark li .stamp { color: #6fc08e; }
-  body.dark form label, body.dark li .plan { color: #a9b4c2; }
-  body.dark .planned-done, body.dark .empty, body.dark .hint, body.dark h2 .count { color: #8995a4; }
-  body.dark button.del { color: #f08a8a; }
-  body.dark button.del:hover { background: #3a2226; }
-  body.dark #mode-indicator { background: #1e242d; color: #cfe0f7; border-color: #3a4452; }
-  button.del {
-    border: 0; background: transparent; color: #a33; font-size: 20px; line-height: 1; padding: 4px 8px;
-  }
-  button.del:hover { background: #fbeaea; }
-  details#history { margin-top: 24px; }
-  details#history summary { cursor: pointer; font-size: 18px; font-weight: 600; color: #1f3a5f; }
-  #history-list li { font-size: 14px; gap: 2px 10px; }
-  #history-list .h-meta { font-size: 12px; color: #7b8794; display: block; }
-  #history-list .h-state { font-size: 12px; padding: 1px 8px; border-radius: 10px; background: #e1e8f1; color: #364152; }
-  #history-list .h-state.deleted { background: #fbeaea; color: #a33; }
-  body.dark details#history summary { color: #9fc2f0; }
-  body.dark #history-list .h-meta { color: #8995a4; }
-  body.dark #history-list .h-state { background: #2f3846; color: #d3dae4; }
-  body.dark #history-list .h-state.deleted { background: #3a2226; color: #f08a8a; }
-  .empty { color: #7b8794; padding: 8px 0; }
-  .hint { margin-top: 16px; font-size: 13px; color: #7b8794; }
+  #toast[hidden] { display: none; }
+  #toast button { border: 0; background: transparent; color: inherit; font-weight: 700; text-decoration: underline; padding: 2px 6px; }
 </style>
 </head>
 <body>
-<button type="button" id="mode-indicator" aria-live="polite"></button>
 <main>
-  <h1>My Tasks</h1>
+  <div class="topbar">
+    <h1>My Tasks</h1>
+    <div class="actions">
+      <button type="button" class="pill" id="mode-indicator" aria-live="polite"></button>
+      <button type="button" class="pill" id="settings-btn" aria-expanded="false" aria-controls="settings">⚙ Settings</button>
+    </div>
+  </div>
 
-  <form id="add-form">
-    <input type="text" id="new-task" placeholder="Add a task…" aria-label="New task" autocomplete="off" maxlength="300">
-    <select id="new-priority" aria-label="Priority of new task">
-      <option value="low">Low</option>
-      <option value="mid" selected>Mid</option>
-      <option value="high">High</option>
-    </select>
-    <label>Planned <input type="datetime-local" id="new-planned" aria-label="Planned date and time"></label>
-    <button class="primary" type="submit">Add</button>
-    <input type="text" class="comment" id="new-comment" placeholder="Comment (optional)…" aria-label="Comment" autocomplete="off" maxlength="500">
+  <section id="settings" class="card" hidden aria-label="Settings">
+    <div class="set-grid">
+      <label class="set-field">Theme
+        <select id="set-theme">
+          <option value="auto">Auto (by time of day)</option>
+          <option value="light">Always light</option>
+          <option value="dark">Always dark</option>
+        </select>
+      </label>
+      <div class="set-field inline" id="auto-hours">Dark from
+        <select id="set-from" aria-label="Dark mode starts at"></select> to
+        <select id="set-to" aria-label="Dark mode ends at"></select>
+      </div>
+      <div class="set-field">Accent color
+        <div class="swatches" id="set-accent" role="radiogroup" aria-label="Accent color">
+          <button type="button" class="swatch" role="radio" data-accent="indigo" aria-label="Indigo" title="Indigo" style="background:#4f46e5"></button>
+          <button type="button" class="swatch" role="radio" data-accent="teal" aria-label="Teal" title="Teal" style="background:#0f766e"></button>
+          <button type="button" class="swatch" role="radio" data-accent="rose" aria-label="Rose" title="Rose" style="background:#be185d"></button>
+          <button type="button" class="swatch" role="radio" data-accent="orange" aria-label="Orange" title="Orange" style="background:#c2410c"></button>
+          <button type="button" class="swatch" role="radio" data-accent="green" aria-label="Green" title="Green" style="background:#15803d"></button>
+        </div>
+      </div>
+      <label class="set-field">Text size
+        <select id="set-size">
+          <option value="small">Small</option>
+          <option value="medium">Medium</option>
+          <option value="large">Large</option>
+        </select>
+      </label>
+      <label class="set-field">Archive completed tasks
+        <select id="set-archive">
+          <option value="0">Never</option>
+          <option value="1">After 1 day</option>
+          <option value="3">After 3 days</option>
+          <option value="7">After 7 days</option>
+        </select>
+      </label>
+      <label class="set-field">Remind me before a task is due
+        <select id="set-soon">
+          <option value="0">Don't remind (only when delayed)</option>
+          <option value="5">5 minutes before</option>
+          <option value="15">15 minutes before</option>
+          <option value="30">30 minutes before</option>
+          <option value="60">1 hour before</option>
+        </select>
+      </label>
+      <label class="set-field inline"><input type="checkbox" id="set-compact"> Compact rows</label>
+    </div>
+    <button type="button" class="ghost" id="set-reset">Reset to defaults</button>
+  </section>
+
+  <form id="add-form" class="card">
+    <div class="row">
+      <input type="text" id="new-task" placeholder="What needs doing?" aria-label="New task" autocomplete="off" maxlength="300">
+      <button class="primary" type="submit">Add task</button>
+    </div>
+    <div class="row opts">
+      <label>Priority
+        <select id="new-priority" aria-label="Priority of new task">
+          <option value="low">Low</option>
+          <option value="mid" selected>Mid</option>
+          <option value="high">High</option>
+        </select>
+      </label>
+      <label>Planned <input type="datetime-local" id="new-planned" aria-label="Planned date and time"></label>
+      <input type="text" id="new-comment" placeholder="Comment (optional)" aria-label="Comment" autocomplete="off" maxlength="500">
+    </div>
   </form>
 
   <div class="toolbar">
@@ -159,12 +258,16 @@
     <ul id="history-list"></ul>
   </details>
 
-  <p class="hint">Double-click a task to edit it. Setting a completed or archived task back to "To do" or "In progress" moves it to Active. Completed tasks move to Archived 1 day after completion. Notifications only fire while this page is open.</p>
+  <p class="hint">Tick the circle box to complete a task, click ✎ or double-click the text to edit it. Unticking a completed or archived task moves it back to Active. Archiving and reminders can be changed in Settings. Notifications only fire while this page is open.</p>
 </main>
+
+<div id="toast" role="status" hidden><span id="toast-msg"></span><button type="button" id="toast-undo">Undo</button></div>
 
 <script>
 (function () {
   var KEY = "todo.tasks.v1";
+  var HKEY = "todo.history.v1";
+  var SKEY = "todo.settings.v1";
   var STATUSES = [
     { value: "todo",  label: "To do" },
     { value: "doing", label: "In progress" },
@@ -178,33 +281,66 @@
   var RANK = { high: 0, mid: 1, low: 2 };
   var validStatus = STATUSES.map(function (s) { return s.value; });
   var validPriority = PRIORITIES.map(function (p) { return p.value; });
+  var DAY = 24 * 60 * 60 * 1000;
 
-  var HKEY = "todo.history.v1";
+  // ---------- Settings (user control) ----------
+  var SIZES = { small: "14px", medium: "16px", large: "18px" };
+  var ACCENTS = ["indigo", "teal", "rose", "orange", "green"];
+  var DEFAULTS = { theme: "auto", darkFrom: 19, darkTo: 7, accent: "indigo", size: "medium", compact: false, archiveDays: 1, soonMin: 15 };
+  var settings = loadSettings();
+
+  function hourOk(n) { return typeof n === "number" && n >= 0 && n <= 23 && n === Math.floor(n); }
+  function loadSettings() {
+    var s = {}, k, raw = null;
+    for (k in DEFAULTS) s[k] = DEFAULTS[k];
+    try { raw = JSON.parse(localStorage.getItem(SKEY)); } catch (e) { raw = null; }
+    if (raw && typeof raw === "object") {
+      if (["auto", "light", "dark"].indexOf(raw.theme) !== -1) s.theme = raw.theme;
+      if (hourOk(raw.darkFrom)) s.darkFrom = raw.darkFrom;
+      if (hourOk(raw.darkTo)) s.darkTo = raw.darkTo;
+      if (ACCENTS.indexOf(raw.accent) !== -1) s.accent = raw.accent;
+      if (SIZES[raw.size]) s.size = raw.size;
+      if (typeof raw.compact === "boolean") s.compact = raw.compact;
+      if ([0, 1, 3, 7].indexOf(raw.archiveDays) !== -1) s.archiveDays = raw.archiveDays;
+      if ([0, 5, 15, 30, 60].indexOf(raw.soonMin) !== -1) s.soonMin = raw.soonMin;
+    }
+    return s;
+  }
+  function saveSettings() {
+    try { localStorage.setItem(SKEY, JSON.stringify(settings)); } catch (e) { /* storage blocked */ }
+  }
+
   var tasks = load();
   var history = loadHistory();
   backfillHistory();
   var editingId = null;
   var editingCommentId = null;
+  var lastDeleted = null;
+  var toastTimer = null;
   var filter = { q: "", prio: "all", delayed: false };
 
-  var activeEl = document.getElementById("active-list");
-  var doneEl = document.getElementById("done-list");
-  var archivedEl = document.getElementById("archived-list");
-  var form = document.getElementById("add-form");
-  var input = document.getElementById("new-task");
-  var prioInput = document.getElementById("new-priority");
-  var plannedInput = document.getElementById("new-planned");
-  var commentInput = document.getElementById("new-comment");
+  var $ = function (id) { return document.getElementById(id); };
+  var activeEl = $("active-list");
+  var doneEl = $("done-list");
+  var archivedEl = $("archived-list");
+  var form = $("add-form");
+  var input = $("new-task");
+  var prioInput = $("new-priority");
+  var plannedInput = $("new-planned");
+  var commentInput = $("new-comment");
 
   // Delayed is derived, not stored: planned time has passed and the task is not done.
   function isDelayed(t) { return t.status !== "done" && typeof t.plannedAt === "number" && t.plannedAt < Date.now(); }
-  // Archived is derived: done for at least a day (24h).
-  function isArchived(t) { return t.status === "done" && typeof t.completedAt === "number" && Date.now() - t.completedAt >= 24 * 60 * 60 * 1000; }
+  // Archived is derived: done for at least the archive period chosen in Settings (0 = never).
+  function isArchived(t) {
+    return settings.archiveDays > 0 && t.status === "done" && typeof t.completedAt === "number" &&
+      Date.now() - t.completedAt >= settings.archiveDays * DAY;
+  }
   // Records which notifications are already "spent" for the current planned time, so none fire retroactively.
   function resetNotify(t) {
-    var now = Date.now();
-    t.notifiedSoon = typeof t.plannedAt === "number" && t.plannedAt - 15 * 60 * 1000 <= now; // 15 min before due
-    t.notifiedLate = typeof t.plannedAt === "number" && t.plannedAt <= now;
+    var now = Date.now(), has = typeof t.plannedAt === "number";
+    t.notifiedSoon = settings.soonMin === 0 || (has && t.plannedAt - settings.soonMin * 60000 <= now);
+    t.notifiedLate = has && t.plannedAt <= now;
   }
   function filtersActive() { return !!filter.q || filter.prio !== "all" || filter.delayed; }
   function matches(t) {
@@ -324,11 +460,32 @@
     editingId = null; save(); render();
   }
   function remove(id) {
+    var idx = -1;
+    tasks.forEach(function (t, i) { if (t.id === id) idx = i; });
+    if (idx === -1) return;
     var h = historyEntry(id);
+    lastDeleted = { task: tasks[idx], index: idx, hadDeletedAt: h ? h.deletedAt : null };
     if (h && !h.deletedAt) { h.deletedAt = Date.now(); saveHistory(); }
-    tasks = tasks.filter(function (t) { return t.id !== id; });
+    tasks.splice(idx, 1);
     save(); render();
+    showToast("Task deleted.");
   }
+  function undoDelete() {
+    if (!lastDeleted) return;
+    var d = lastDeleted; lastDeleted = null;
+    tasks.splice(Math.min(d.index, tasks.length), 0, d.task);
+    var h = historyEntry(d.task.id);
+    if (h) { h.deletedAt = d.hadDeletedAt; saveHistory(); }
+    hideToast(); save(); render();
+  }
+  function showToast(msg) {
+    $("toast-msg").textContent = msg;
+    $("toast").hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { hideToast(); lastDeleted = null; }, 7000);
+  }
+  function hideToast() { clearTimeout(toastTimer); $("toast").hidden = true; }
+  $("toast-undo").addEventListener("click", undoDelete);
 
   function makeSelect(options, value, label, onChange) {
     var sel = document.createElement("select");
@@ -345,9 +502,15 @@
 
   function renderRow(t) {
     var li = document.createElement("li");
+    li.className = "task" + (t.status === "done" ? " completed" : isDelayed(t) ? " delayed" : "");
     li.dataset.priority = t.priority;
-    if (t.status === "done") li.className = "completed";
-    else if (isDelayed(t)) li.className = "delayed";
+
+    var chk = document.createElement("input");
+    chk.type = "checkbox"; chk.checked = t.status === "done";
+    chk.title = t.status === "done" ? "Mark as not done" : "Mark as done";
+    chk.setAttribute("aria-label", "Done: " + t.text);
+    chk.addEventListener("change", function () { setStatus(t.id, chk.checked ? "done" : "todo"); });
+    li.appendChild(chk);
 
     var main = document.createElement("div");
     main.className = "main";
@@ -388,8 +551,10 @@
     }
     li.appendChild(main);
 
-    li.appendChild(makeSelect(PRIORITIES, t.priority, "Priority of " + t.text, function (v) { setPriority(t.id, v); }));
-    li.appendChild(makeSelect(STATUSES, t.status, "Status of " + t.text, function (v) { setStatus(t.id, v); }));
+    var ctl = document.createElement("div");
+    ctl.className = "controls";
+    ctl.appendChild(makeSelect(PRIORITIES, t.priority, "Priority of " + t.text, function (v) { setPriority(t.id, v); }));
+    ctl.appendChild(makeSelect(STATUSES, t.status, "Status of " + t.text, function (v) { setStatus(t.id, v); }));
 
     if (t.status !== "done") {
       var dt = document.createElement("input");
@@ -398,14 +563,21 @@
       dt.title = "Planned date and time";
       dt.setAttribute("aria-label", "Planned date and time of " + t.text);
       dt.addEventListener("change", function () { setPlanned(t.id, parseLocalInput(dt.value)); });
-      li.appendChild(dt);
+      ctl.appendChild(dt);
     }
 
+    var edit = document.createElement("button");
+    edit.type = "button"; edit.className = "icon"; edit.textContent = "✎";
+    edit.title = "Edit task text"; edit.setAttribute("aria-label", "Edit task: " + t.text);
+    edit.addEventListener("click", function () { editingId = t.id; render(); });
+    ctl.appendChild(edit);
+
     var del = document.createElement("button");
-    del.type = "button"; del.className = "del"; del.textContent = "×";
-    del.setAttribute("aria-label", "Delete task: " + t.text);
+    del.type = "button"; del.className = "icon del"; del.textContent = "✕";
+    del.title = "Delete task (you can undo)"; del.setAttribute("aria-label", "Delete task: " + t.text);
     del.addEventListener("click", function () { remove(t.id); });
-    li.appendChild(del);
+    ctl.appendChild(del);
+    li.appendChild(ctl);
 
     if (editingCommentId === t.id) {
       var cm = document.createElement("input");
@@ -436,7 +608,7 @@
     ul.textContent = "";
     if (!list.length) {
       var p = document.createElement("li");
-      p.className = "empty"; p.style.display = "block"; p.style.border = "0"; p.style.background = "transparent";
+      p.className = "empty";
       p.textContent = emptyText;
       ul.appendChild(p);
       return;
@@ -454,17 +626,18 @@
     return { text: t.status === "doing" ? "In progress" : "To do", cls: "" };
   }
   function renderHistory() {
-    var ul = document.getElementById("history-list");
-    document.getElementById("history-count").textContent = "(" + history.length + ")";
+    var ul = $("history-list");
+    $("history-count").textContent = "(" + history.length + ")";
     ul.textContent = "";
     if (!history.length) {
       var e = document.createElement("li");
-      e.className = "empty"; e.style.display = "block"; e.style.border = "0"; e.style.background = "transparent";
+      e.className = "empty";
       e.textContent = "No tasks recorded yet.";
       ul.appendChild(e); return;
     }
     history.slice().sort(function (a, b) { return b.createdAt - a.createdAt; }).forEach(function (h) {
       var li = document.createElement("li");
+      li.className = "task";
       li.dataset.priority = h.priority;
       var main = document.createElement("div"); main.className = "main";
       var tx = document.createElement("span"); tx.className = "text"; tx.textContent = h.text;
@@ -494,14 +667,15 @@
     var archived = shown.filter(isArchived).sort(byDone);
 
     var delayedN = tasks.filter(isDelayed).length;
-    document.getElementById("active-count").textContent = "(" + active.length + ")";
-    document.getElementById("delayed-count").textContent = delayedN ? "· " + delayedN + " delayed" : "";
-    document.getElementById("done-count").textContent = "(" + done.length + ")";
-    document.getElementById("archived-count").textContent = "(" + archived.length + ")";
+    $("active-count").textContent = "(" + active.length + ")";
+    $("delayed-count").textContent = delayedN ? "· " + delayedN + " delayed" : "";
+    $("done-count").textContent = "(" + done.length + ")";
+    $("archived-count").textContent = "(" + archived.length + ")";
     var none = "No matching tasks.";
     fill(activeEl, active, filtersActive() ? none : (tasks.length ? "Nothing active. Nice work." : "No tasks yet. Add your first one above."));
     fill(doneEl, done, filtersActive() ? none : "Nothing completed yet.");
-    fill(archivedEl, archived, filtersActive() ? none : "Nothing archived yet. Completed tasks move here after 1 day.");
+    fill(archivedEl, archived, filtersActive() ? none :
+      (settings.archiveDays > 0 ? "Nothing archived yet. Completed tasks move here automatically." : "Archiving is off (see Settings)."));
   }
 
   form.addEventListener("submit", function (e) {
@@ -511,36 +685,80 @@
     input.focus();
   });
 
-  // Light from 07:00 to 18:59 local time, dark otherwise.
-  // Clicking the indicator flips the mode until the next scheduled switch, then auto resumes.
-  var manual = null; // { dark: bool, autoWas: bool }
-  var modeEl = document.getElementById("mode-indicator");
-  function autoDark() { var h = new Date().getHours(); return h < 7 || h >= 19; }
-  function applyMode() {
-    var auto = autoDark();
-    if (manual && manual.autoWas !== auto) manual = null;
-    var dark = manual ? manual.dark : auto;
-    document.body.classList.toggle("dark", dark);
-    modeEl.textContent = (dark ? "🌙 Dark" : "☀️ Light") + (manual ? " · manual" : "");
-    modeEl.title = "Click to switch to " + (dark ? "light" : "dark") + " mode";
+  // ---------- Theme + settings UI ----------
+  var modeEl = $("mode-indicator");
+  var settingsBtn = $("settings-btn");
+  var settingsEl = $("settings");
+  function autoDark() {
+    var h = new Date().getHours(), a = settings.darkFrom, b = settings.darkTo;
+    if (a === b) return false;
+    return a > b ? (h >= a || h < b) : (h >= a && h < b);
   }
-  modeEl.addEventListener("click", function () {
-    var auto = autoDark();
-    var dark = document.body.classList.contains("dark");
-    // flipping back to what the clock says returns to auto
-    manual = (!dark === auto) ? null : { dark: !dark, autoWas: auto };
-    applyMode();
+  function hourLabel(h) { return (h < 10 ? "0" : "") + h + ":00"; }
+  [$("set-from"), $("set-to")].forEach(function (sel) {
+    for (var h = 0; h < 24; h++) { var o = document.createElement("option"); o.value = h; o.textContent = hourLabel(h); sel.appendChild(o); }
   });
-  applyMode();
-  setInterval(applyMode, 60000);
+  function applySettings() {
+    var dark = settings.theme === "dark" || (settings.theme === "auto" && autoDark());
+    document.body.classList.toggle("dark", dark);
+    document.body.classList.toggle("compact", settings.compact);
+    document.body.dataset.accent = settings.accent;
+    document.documentElement.style.setProperty("--fs", SIZES[settings.size]);
+    var icon = dark ? "🌙" : "☀️";
+    modeEl.textContent = settings.theme === "auto" ? "Auto · " + icon + (dark ? " Dark" : " Light") : icon + (dark ? " Dark" : " Light");
+    var next = { auto: "light", light: "dark", dark: "auto" }[settings.theme];
+    modeEl.title = "Theme: " + settings.theme + ". Click to switch to " + next + ".";
+    // keep the settings controls in sync
+    $("set-theme").value = settings.theme;
+    $("set-from").value = settings.darkFrom;
+    $("set-to").value = settings.darkTo;
+    $("auto-hours").style.display = settings.theme === "auto" ? "" : "none";
+    $("set-size").value = settings.size;
+    $("set-archive").value = String(settings.archiveDays);
+    $("set-soon").value = String(settings.soonMin);
+    $("set-compact").checked = settings.compact;
+    Array.prototype.forEach.call(document.querySelectorAll("#set-accent .swatch"), function (b) {
+      b.setAttribute("aria-checked", b.dataset.accent === settings.accent ? "true" : "false");
+    });
+  }
+  function change(key, value) {
+    settings[key] = value;
+    if (key === "soonMin") { tasks.forEach(resetNotify); save(); }
+    saveSettings(); applySettings(); render();
+  }
+  $("set-theme").addEventListener("change", function (e) { change("theme", e.target.value); });
+  $("set-from").addEventListener("change", function (e) { change("darkFrom", Number(e.target.value)); });
+  $("set-to").addEventListener("change", function (e) { change("darkTo", Number(e.target.value)); });
+  $("set-size").addEventListener("change", function (e) { change("size", e.target.value); });
+  $("set-archive").addEventListener("change", function (e) { change("archiveDays", Number(e.target.value)); });
+  $("set-soon").addEventListener("change", function (e) { change("soonMin", Number(e.target.value)); });
+  $("set-compact").addEventListener("change", function (e) { change("compact", e.target.checked); });
+  $("set-accent").addEventListener("click", function (e) {
+    var b = e.target.closest ? e.target.closest(".swatch") : null;
+    if (b) change("accent", b.dataset.accent);
+  });
+  $("set-reset").addEventListener("click", function () {
+    for (var k in DEFAULTS) settings[k] = DEFAULTS[k];
+    tasks.forEach(resetNotify); save(); saveSettings(); applySettings(); render();
+  });
+  modeEl.addEventListener("click", function () {
+    change("theme", { auto: "light", light: "dark", dark: "auto" }[settings.theme]);
+  });
+  settingsBtn.addEventListener("click", function () {
+    var open = settingsEl.hidden;
+    settingsEl.hidden = !open;
+    settingsBtn.setAttribute("aria-expanded", open ? "true" : "false");
+  });
+  applySettings();
+  setInterval(applySettings, 60000);
 
   // Filters
-  document.getElementById("filter-text").addEventListener("input", function (e) { filter.q = e.target.value.trim(); render(); });
-  document.getElementById("filter-priority").addEventListener("change", function (e) { filter.prio = e.target.value; render(); });
-  document.getElementById("filter-delayed").addEventListener("change", function (e) { filter.delayed = e.target.checked; render(); });
+  $("filter-text").addEventListener("input", function (e) { filter.q = e.target.value.trim(); render(); });
+  $("filter-priority").addEventListener("change", function (e) { filter.prio = e.target.value; render(); });
+  $("filter-delayed").addEventListener("change", function (e) { filter.delayed = e.target.checked; render(); });
 
   // Notifications (only while the page is open)
-  var notifyBtn = document.getElementById("notify-btn");
+  var notifyBtn = $("notify-btn");
   var canNotify = "Notification" in window;
   function updateNotifyBtn() {
     if (!canNotify) { notifyBtn.hidden = true; return; }
@@ -563,7 +781,7 @@
       if (!t.notifiedLate && t.plannedAt <= now) {
         t.notifiedLate = t.notifiedSoon = true; changed = true;
         due.push({ title: "Task delayed", body: t.text + " (was planned " + fmt(t.plannedAt) + ")", tag: t.id });
-      } else if (!t.notifiedSoon && t.plannedAt - 15 * 60 * 1000 <= now) {
+      } else if (!t.notifiedSoon && settings.soonMin > 0 && t.plannedAt - settings.soonMin * 60000 <= now) {
         t.notifiedSoon = true; changed = true;
         due.push({ title: "Task due soon", body: t.text + " (planned " + fmt(t.plannedAt) + ")", tag: t.id });
       }

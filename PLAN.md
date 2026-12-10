@@ -41,6 +41,12 @@ Completed tasks are never removed automatically. Setting a task back to To do / 
 ## History
 A collapsible **History** section lists every task ever added (newest first) with when it was added, planned time, comment and current state (To do / In progress / Delayed / Completed / Archived / Deleted + time). It is an append-only log under a separate localStorage key `todo.history.v1`, so deleting a task never removes its record. Tasks that existed before history was added are backfilled, with the added time recovered from the task id.
 
+## Look and user control
+- Colors come from CSS variables (light and dark sets), so the whole theme changes in one place.
+- **Settings** panel (top right), saved under `todo.settings.v1`: theme (Auto by time of day / Light / Dark), dark-mode hours, accent color (5), text size, compact rows, archive period (Never / 1 / 3 / 7 days), reminder lead time (Off / 5 / 15 / 30 / 60 min), reset to defaults.
+- The top-right mode pill cycles Auto → Light → Dark and saves the choice.
+- Each task has a tick box to complete it, an edit button, and delete with a 7-second **Undo**.
+
 ## Not included
 Recurring dates, background/push notifications, tags, drag-to-reorder, sync across devices, export/import.
 

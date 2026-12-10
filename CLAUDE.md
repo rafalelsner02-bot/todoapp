@@ -16,4 +16,5 @@ A single-file to-do app: all HTML, CSS and vanilla JavaScript live in `index.htm
   - `completedAt` is set only when status changes to `done`, and cleared on any other status.
   - `load()` validates stored data: it drops malformed entries, defaults a missing or invalid priority to `mid`, and nulls `completedAt` unless the task is done.
 - **Inline edit**: `editingId` marks the one row shown as an input. Enter or blur saves, and Escape cancels. A `finished` flag stops blur from saving a second time after Enter or Escape.
+- **Settings**: user preferences live in a `settings` object (defaults in `DEFAULTS`), persisted under `todo.settings.v1` and applied by `applySettings()`. Colors are CSS variables on `:root` / `body.dark` / `body[data-accent]`; archive period and reminder lead time read from `settings`.
 - **Adding statuses or priorities**: update the `STATUSES` or `PRIORITIES` arrays, the `RANK` map, the `li[data-priority=...]` CSS rules and the add-form `<select>`. If you change the stored data shape, bump the localStorage key version.
